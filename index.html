@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Traceflow • The dye lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ee;color:#153935;font:16px/1.48 system-ui,sans-serif}header,main,footer{width:min(1080px,92%);margin:auto}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}header{padding:22px 0;border-bottom:1px solid #c5cfc8;font-size:21px}small,label,.tag,footer{font:600 12px/1.6 monospace;letter-spacing:1.1px;text-transform:uppercase}.logo{background:#164840;color:#ccf588;padding:5px 9px;border-radius:9px;margin-right:8px}h1{font:normal clamp(32px,4vw,50px)/1.08 Georgia;margin:12px 0}h2{font:normal 26px/1.17 Georgia;margin:10px 0 16px}p{margin:10px 0 18px}main{padding:28px 0}.tag{color:#247167}.grid{display:grid;grid-template-columns:1.45fr 1fr;gap:18px;margin-top:24px}.lab,aside{padding:24px;border-radius:19px}.lab{background:#103d39;color:white;position:relative}.lab small{color:#c4ebad}aside{background:white;border:1px solid #d7ddd3}.tanks{display:flex;gap:8%;justify-content:center;margin-top:20px}.tank{width:42%;text-align:center}.tank b{font-size:20px}.tank svg{display:block;width:100%;max-height:218px}.metrics{font:15px/1.7 monospace}.metrics strong{display:block;font-size:21px;color:#d1f792}.rule{border-top:1px solid #ffffff35;margin-top:18px;padding-top:14px;color:#d6ede8;font-size:14px}button,input{font:inherit;cursor:pointer}button{border:1px solid #bdcdc5;color:inherit;padding:12px 16px;background:white;border-radius:11px;font-weight:600}button:hover,button[aria-pressed=true]{background:#e7f7cb;border-color:#407e40}button:focus-visible,input:focus-visible{outline:3px solid #ef953e}.wide{display:block;width:100%;text-align:left;margin:8px 0}.go{background:#c4f17e;border:none;width:100%;margin-top:16px}.go:disabled{background:#edf0eb;color:#77847b;cursor:default}.choices{display:flex;gap:8px;margin-bottom:20px}.choices button{flex:1}.plain{background:none;font-size:14px;padding:8px 14px}footer{border-top:1px solid #c5cfc8;padding:18px 0;color:#546f68;flex-wrap:wrap}.note{background:#eff5e5;padding:14px;border-radius:12px;margin-top:14px}.track{height:5px;background:#dfe5dc;border-radius:4px;overflow:hidden;width:115px}.track div{background:#3a8464;height:100%}input{width:100%;accent-color:#bdea7d}summary{cursor:pointer}table{width:100%;text-align:left;font-size:14px}td,th{padding:6px 2px;border-bottom:1px solid #eee}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.lab,aside{padding:16px}.tank svg{max-height:135px}.metrics{font-size:13px}header{padding:14px 0}main{padding:18px 0}.track{width:70px}.tank{width:46%}.metrics strong{font-size:17px}.tanks{margin-top:8px}.rule{margin-top:8px;padding-top:8px}}
+@media print{button,footer{display:none}.lab{print-color-adjust:exact}}
+</style>
+<header><b><span class="logo">≋</span>Traceflow</b><button class="plain" onclick="start()">Start over ↻</button></header>
+<main id="app"></main><footer><span>Field lab 01 / Mass balance</span><span>Offline • No data sent</span></footer>
+<script>
+const app=document.querySelector('#app'),names=['A','B','Equal'],models=['Higher concentration','Greater liquid volume','Concentration × volume']
+let historyLog,stage,pair,choice,reason,reveal
+function start(){historyLog=[];stage=0;pair=[[8,4],[4,2]];reset()}
+function reset(){choice=reason=-1;reveal=false;render()}
+function compare(a,b){return a>b?0:a<b?1:2}
+function solve(p,m=2){let v=p.map(([c,l])=>m===0?c:m===1?l:c*l);return compare(...v)}
+function probe(m){
+ // Keep the learner's cue fixed. Change one other variable just enough to reverse the mass ranking.
+ let candidates=[]
+ for(let i=0;i<2;i++)for(let j=0;j<2;j++)for(let n=1;n<=10;n++){
+ let p=pair.map(x=>x.slice());p[i][j]=n
+ if(j!==m&&solve(p)===1&&(m===2||solve(p,m)!==1))candidates.push([Math.abs(n-pair[i][j]),p])
+ }
+ return candidates.sort((a,b)=>a[0]-b[0])[0][1]
+}
+function tank([c,l],i){
+ let h=l*14,y=175-h,dots=''
+ for(let r=0;r<l;r++)for(let k=0;k<c;k++)dots+='<circle cx="'+(42+13*k+(r%2)*3)+'" cy="'+(168-r*14)+'" r="3.6" fill="#e1fff5"/>'
+ return `<section class="tank"><b>${stage===2?'Batch':'Pipe'} ${names[i]}</b>
+ <svg viewBox="0 0 210 200" role="img" aria-label="${l} liters, ${c} milligrams per liter">
+ <defs><clipPath id="v${i}"><rect x="29" y="21" width="152" height="154" rx="12"/></clipPath></defs>
+ <g clip-path="url(#v${i})"><rect x="29" y="21" width="152" height="154" fill="#28514e"/>
+ <rect x="29" y="${y}" width="152" height="${h}" fill="#40dfce"/><rect x="29" y="${y}" width="152" height="${h}" fill="#073c88" opacity="${c*.085}"/>
+ ${reveal?dots:''}</g><path d="M29 20V163Q29 175 41 175H169Q181 175 181 163V20M23 20H187" fill="none" stroke="#ccece5" stroke-width="2"/>
+ ${Array.from({length:11},(_,k)=>'<path d="M181 '+(175-14*k)+'h'+(k%5?5:10)+'" stroke="#bae1d9"/>').join('')}</svg>
+ <div class="metrics">${c} mg/L · ${l} L${reveal?'<strong>'+c*l+' mg</strong>':''}</div>
+ ${stage===3?['mg/L','L'].map((u,j)=>`<label>${u}<input type="range" min="1" max="10" value="${[c,l][j]}" aria-label="${names[i]} ${u}" oninput="adjust(${i},${j},this.value)"></label>`).join(''):''}</section>`
+}
+function adjust(i,j,n){
+ pair[i][j]=+n
+ const current=document.querySelectorAll('.tank')[i],temp=document.createElement('div')
+ temp.innerHTML=tank(pair[i],i)
+ for(const field of ['svg','.metrics'])current.querySelector(field).replaceWith(temp.querySelector(field))
+ temp.innerHTML=panel()
+ document.querySelector('.note').textContent=temp.querySelector('.note').textContent
+}
+function pick(j,n){if(j)reason=n;else choice=n;document.querySelectorAll('[data-group="'+j+'"]').forEach((b,i)=>b.setAttribute('aria-pressed',i===n));document.querySelector('.go').disabled=choice<0||reason<0}
+function check(){if(choice<0||reason<0||reveal)return;reveal=true;historyLog.push({choice,reason,answer:solve(pair),pair});render()}
+function next(){if(stage===0)pair=probe(reason);else if(stage===1)pair=[[3,8],[6,4]];else pair=[[8,2],[2,8]];stage++;reset();if(stage===3){reveal=true;render()}}
+function report(){return '<table><tr><th>Trial</th><th>Pick / key</th><th>Rule</th></tr>'+historyLog.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+names[r.choice]+' / '+names[r.answer]+'</td><td>'+['mg/L','L','mg/L × L'][r.reason]+'</td></tr>').join('')+'</table>'}
+function panel(){
+ if(stage===3)return `<small class="tag">Your evidence</small><h2>${historyLog[2].choice===2&&historyLog[2].reason===2?'You recognized equal loads.':'Try the equal-load challenge.'}</h2>${report()}<p>Keep A at 8 mg/L and 2 L. Can you find a different concentration and volume for B with the same mass?</p><div class="note" aria-live="polite">${pair[0][0]===8&&pair[0][1]===2&&pair[1][0]!==8&&pair[1][0]!==2&&solve(pair)===2?'Solved! Both contain 16 mg.': 'B − A = '+(pair[1][0]*pair[1][1]-pair[0][0]*pair[0][1])+' mg. Find a new match.'}</div><button class="go" onclick="print()">Print lab record</button>`
+ if(!reveal)return `<small class="tag">Make a prediction</small><h2>Which has more dye by mass?</h2><div class="choices">${names.map((s,i)=>`<button data-group="0" aria-pressed="false" onclick="pick(0,${i})">${s}</button>`).join('')}</div><b>What guides your answer?</b>${models.map((s,i)=>`<button class="wide" data-group="1" aria-pressed="false" onclick="pick(1,${i})">${s}</button>`).join('')}<button disabled class="go" onclick="check()">Reveal the dye →</button>`
+ let ans=solve(pair),pred=solve(pair,reason)
+ return `<small class="tag">${choice===ans?'Correct prediction':'Prediction revised'} · ${names[choice]} → ${names[ans]}</small><h2>${ans===2?'Same mass, different mixtures.':names[ans]+' carries more dye.'}</h2>${pair.map(([c,l],i)=>names[i]+' &nbsp; '+c+' mg/L × '+l+' L = <b>'+c*l+' mg</b>').join('<br>')}<div class="note">${pred!==choice?'Your chosen rule predicts '+names[pred]+'. Check how you applied it. ':''}${stage===0?'A is both darker and fuller. All three rules pick A, so even a correct answer leaves your reasoning untested.':reason!==2?'Using '+models[reason].toLowerCase()+' alone predicts '+names[pred]+'. Count the dots in each row, then count the rows. You need both.':'Each row represents one liter. The dots in a row show how many milligrams that liter contains.'}</div><button class="go" onclick="next()">${['Test my rule','Try a new context','Open lab record'][stage]} →</button>`
+}
+function render(){
+ let prompt=['Two pipes discharge for exactly one minute. Each tank catches everything from its pipe.','Only one measurement changed. Does your rule still work?','A textile studio buys two batches of dye solution. Compare the dye in the entire batches.','Use the sliders to design two different mixtures with equal dye mass.'][stage]
+ if(stage===1)prompt+=' '+pair.map((x,i)=>x.map((v,j)=>v===historyLog[0].pair[i][j]?'':'Pipe '+names[i]+': '+historyLog[0].pair[i][j]+' → '+v+' '+['mg/L','L'][j]).join('')).join('')
+ app.innerHTML=`<div class="row"><span class="tag">${['01 / Baseline','02 / Counterexample','03 / Transfer','04 / Free lab'][stage]}</span><div class="track"><div style="width:${25*(stage+1)}%"></div></div></div><h1 tabindex="-1">${['Which pipe carries more dye?','Change one thing.','A new setting. Same question.','Make the masses match.'][stage]}</h1><p>${prompt}</p><div class="grid"><div class="lab"><div class="row"><small>Sample pair / 0–10 L</small><small>${reveal?'1 dot = 1 mg':'1 tick = 1 L'}</small></div><div class="tanks">${pair.map(tank).join('')}</div><div class="rule">${reveal?'Each row holds 1 L. Multiply rows by dots per row to get total dye mass.':'Darker blue means more dye per liter. The water level shows total volume.'}</div></div><aside>${panel()}</aside></div>`
+ if(stage<3&&historyLog.length)app.querySelector(innerWidth<760&&reveal?'aside':'h1').scrollIntoView({block:'nearest'})
+}
+start()
+</script></html>
